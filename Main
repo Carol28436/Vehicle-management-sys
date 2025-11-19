@@ -1,0 +1,135 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <memory>
+#include <stdexcept>
+using namespace std;
+
+string companyName = "Kabarak Motors";
+
+// ======================== VEHICLE BASE CLASS ========================
+class Vehicle {
+protected:
+    string brand;
+    string model;
+
+public:
+    static int count;
+
+    Vehicle(const string& b, const string& m) 
+        : brand(b), model(m) {
+        count++;
+    }
+
+    virtual void displayInfo() const {
+        cout << "Brand: " << brand << ", Model: " << model << endl;
+    }
+
+    void updateModel() {
+        cout << "Enter new model: ";
+        cin >> model;
+    }
+
+    virtual string getFileData() const {
+        return brand + " " + model;
+    }
+
+    virtual ~Vehicle() = default;
+};
+
+int Vehicle::count = 0;
+
+// ======================== CAR CLASS ========================
+class Car : public Vehicle {
+private:
+    int seats;
+
+public:
+    Car(const string& b, const string& m, int s)
+        : Vehicle(b, m), seats(s) {
+
+        if (s < 0)
+            throw invalid_argument("Seats cannot be negative!");
+    }
+
+    void displayInfo() const override {
+        cout << "Car -> Brand: " << brand
+             << ", Model: " << model
+             << ", Seats: " << seats << endl;
+    }
+
+    string getFileData() const override {
+        return "Car " + brand + " " + model + " Seats:" + to_string(seats);
+    }
+};
+
+// ======================== MOTORBIKE CLASS ========================
+class Motorbike : public Vehicle {
+private:
+    int engineCapacity;
+
+public:
+    Motorbike(const string& b, const string& m, int ec)
+        : Vehicle(b, m), engineCapacity(ec) {
+
+        if (ec < 0)
+            throw invalid_argument("Engine capacity cannot be negative!");
+    }
+
+    void displayInfo() const override {
+        cout << "Motorbike -> Brand: " << brand
+             << ", Model: " << model
+             << ", Engine Capacity: " << engineCapacity << "cc" << endl;
+    }
+
+    string getFileData() const override {
+        return "Motorbike " + brand + " " + model +
+               " Engine:" + to_string(engineCapacity);
+    }
+};
+
+// ======================== MAIN FUNCTION ========================
+int main() {
+
+    cout << "Company Name: " << companyName << "\n\n";
+
+    // Use smart pointers instead of raw pointers
+    unique_ptr<Vehicle> vehicles[4];
+
+    try {
+        vehicles[0] = make_unique<Car>("Toyota", "Corolla", 5);
+        vehicles[1] = make_unique<Car>("Honda", "Civic", 4);
+        vehicles[2] = make_unique<Motorbike>("Yamaha", "YZF", 600);
+        vehicles[3] = make_unique<Motorbike>("Suzuki", "GSX", 750);
+
+    } catch (const exception &e) {
+        cout << "Error: " << e.what() << endl;
+        return 0;
+    }
+
+    cout << "Total vehicles created: " << Vehicle::count << "\n\n";
+
+    cout << "Displaying Vehicle Details:\n";
+    for (auto& v : vehicles) {
+        v->displayInfo();
+    }
+
+    // Write to file
+    ofstream fout("vehicles.txt");
+    for (auto& v : vehicles) {
+        fout << v->getFileData() << endl;
+    }
+    fout.close();
+
+    cout << "\nVehicle details written to vehicles.txt\n";
+
+    // Read file
+    cout << "\nData read from file:\n";
+    ifstream fin("vehicles.txt");
+    string line;
+    while (getline(fin, line)) {
+        cout << line << endl;
+    }
+
+    return 0;
+}
